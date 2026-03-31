@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en" style="height: auto; min-height: 100%;">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediCare Plus - Local Medical Store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="assets/css/fontawesome/all.min.css">
+</head>
+
+<body class="bg-gray-50" style="height: auto; min-height: 100%;">
+
+    <!-- Header -->
+    <!-- Header -->
+    <div id="site-header"></div>
+    <script>
+        fetch("header.html")
+            .then(response => response.text())
+            .then(data => {
+                document.getElementById("site-header").innerHTML = data;
+            });
+    </script>
+
+    <!-- Home Page -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+
+        <!-- Hero Section -->
+        <div class="text-center mb-8 sm:mb-12">
+            <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-900 mb-4">Find Your Medicine</h2>
+            <p class="text-lg sm:text-xl text-gray-600 mb-8">Search from thousands of medicines with daily updated
+                prices</p>
+
+            <!-- Search Bar -->
+            <div class="max-w-3xl mx-auto">
+                <div class="relative">
+                    <input type="text" id="homeSearchInput" placeholder="Search medicine or health condition"
+                        class="w-full px-6 py-4 sm:py-5 text-base sm:text-lg rounded-2xl border-2 border-gray-200 focus:border-green-500 focus:outline-none shadow-lg">
+                    <button id="homeSearchBtn"
+                        class="absolute right-3 top-1/2 transform -translate-y-1/2 bg-green-600 text-white px-6 sm:px-8 py-2 sm:py-3 rounded-xl hover:bg-green-700 transition font-medium">
+                        <i class="fas fa-search mr-2"></i>Search
+                    </button>
+                </div>
+            </div>
+
+            <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                    const input = document.getElementById('homeSearchInput');
+                    const btn = document.getElementById('homeSearchBtn');
+
+                    function doSearch() {
+                        const query = input.value.trim();
+                        if (query) {
+                            window.location.href = `medicines.html?search=${encodeURIComponent(query)}`;
+                        }
+                    }
+
+                    btn.addEventListener('click', doSearch);
+                    input.addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter') doSearch();
+                    });
+                });
+            </script>
+        </div>
+
+        <!-- Trust Badge -->
+        <div class="max-w-2xl mx-auto mb-12">
+            <div class="bg-green-50 border-2 border-green-200 rounded-2xl p-6 text-center">
+                <div class="flex items-center justify-center space-x-3 mb-2">
+                    <i class="fas fa-shield-alt text-green-600 text-2xl"></i>
+                    <h3 class="text-xl font-bold text-gray-900">Licensed Medical Store</h3>
+                </div>
+                <p class="text-gray-600">Verified by Drug Control Authority • Genuine Medicines Only</p>
+            </div>
+        </div>
+
+        <!-- Categories -->
+        <div class="mb-12">
+            <h3 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-6 text-center">Browse by Category</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+
+                <a href="medicines.html?category=tablets"
+                    class="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition transform hover:-translate-y-1">
+                    <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-tablets text-blue-600 text-2xl"></i>
+                    </div>
+                    <h4 class="font-bold text-gray-900 text-lg">Tablets</h4>
+                </a>
+
+                <a href="medicines.html?category=syrups"
+                    class="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition transform hover:-translate-y-1">
+                    <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-prescription-bottle text-purple-600 text-2xl"></i>
+                    </div>
+                    <h4 class="font-bold text-gray-900 text-lg">Syrups</h4>
+                </a>
+
+                <a href="medicines.html?category=injections"
+                    class="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition transform hover:-translate-y-1">
+                    <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-syringe text-red-600 text-2xl"></i>
+                    </div>
+                    <h4 class="font-bold text-gray-900 text-lg">Injections</h4>
+                </a>
+
+                <a href="medicines.html?category=ointments"
+                    class="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition transform hover:-translate-y-1">
+                    <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-pump-medical text-green-600 text-2xl"></i>
+                    </div>
+                    <h4 class="font-bold text-gray-900 text-lg">Ointments</h4>
+                </a>
+
+                <a href="medicines.html?category=vitamins"
+                    class="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition transform hover:-translate-y-1">
+                    <div class="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-capsules text-yellow-600 text-2xl"></i>
+                    </div>
+                    <h4 class="font-bold text-gray-900 text-lg">Vitamins</h4>
+                </a>
+
+                <a href="medicines.html?category=supplements"
+                    class="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition transform hover:-translate-y-1">
+                    <div class="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-heartbeat text-indigo-600 text-2xl"></i>
+                    </div>
+                    <h4 class="font-bold text-gray-900 text-lg">Supplements</h4>
+                </a>
+
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div class="grid md:grid-cols-3 gap-6">
+            <div class="bg-white rounded-2xl p-6 shadow-md text-center">
+                <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-rupee-sign text-green-600 text-2xl"></i>
+                </div>
+                <h4 class="font-bold text-gray-900 text-lg mb-2">Daily Price Updates</h4>
+                <p class="text-gray-600">Get the most current medicine prices updated every day</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 shadow-md text-center">
+                <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-exchange-alt text-blue-600 text-2xl"></i>
+                </div>
+                <h4 class="font-bold text-gray-900 text-lg mb-2">Find Alternatives</h4>
+                <p class="text-gray-600">Compare and find alternative medicines with similar composition</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 shadow-md text-center">
+                <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-info-circle text-purple-600 text-2xl"></i>
+                </div>
+                <h4 class="font-bold text-gray-900 text-lg mb-2">Detailed Information</h4>
+                <p class="text-gray-600">Complete details about uses, dosage, and side effects</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid md:grid-cols-4 gap-8">
+                <div>
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-pills text-white text-lg"></i>
+                        </div>
+                        <h3 class="text-xl font-bold">MediCare Plus</h3>
+                    </div>
+                    <p class="text-gray-400">Your trusted local medical store with daily updated prices and genuine
+                        medicines.</p>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-lg mb-4">Quick Links</h4>
+                    <ul class="space-y-2">
+                        <li><a href="index.html" class="text-gray-400 hover:text-white transition">Home</a></li>
+                        <li><a href="medicines.html" class="text-gray-400 hover:text-white transition">Medicines</a>
+                        </li>
+                        <li><a href="about.html" class="text-gray-400 hover:text-white transition">About Us</a></li>
+                        <li><a href="contact.html" class="text-gray-400 hover:text-white transition">Contact</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-lg mb-4">Categories</h4>
+                    <ul class="space-y-2">
+                        <li><a href="medicines.html?category=tablets"
+                                class="text-gray-400 hover:text-white transition">Tablets</a></li>
+                        <li><a href="medicines.html?category=syrups"
+                                class="text-gray-400 hover:text-white transition">Syrups</a></li>
+                        <li><a href="medicines.html?category=injections"
+                                class="text-gray-400 hover:text-white transition">Injections</a></li>
+                        <li><a href="medicines.html?category=vitamins"
+                                class="text-gray-400 hover:text-white transition">Vitamins</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-lg mb-4">Contact Us</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><i class="fas fa-phone mr-2"></i>+91 78750 80864</li>
+                        <li><i class="fas fa-envelope mr-2"></i>pawarmedico04@gmail.com</li>
+                        <li><i class="fas fa-map-marker-alt mr-2"></i>123 Main Street, City</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
+                <p>&copy; 2024 MediCare Plus. All rights reserved. Licensed Medical Store.</p>
+            </div>
+        </div>
+    </footer>
+
+</body>
+
+</html>

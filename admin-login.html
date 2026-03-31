@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - MediCare Plus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+
+    <div class="bg-white p-8 rounded shadow-sm w-full max-w-md border border-slate-200">
+        <div class="mb-6 text-center border-b border-slate-200 pb-4">
+            <h1 class="text-xl font-bold text-slate-800">PharmaAdmin Portal</h1>
+            <p class="text-xs text-slate-500 uppercase tracking-wider mt-1">Authorized Personnel Only</p>
+        </div>
+        
+        <form id="loginForm">
+            <div id="errorMsg" class="hidden mb-4 p-2 bg-red-50 text-red-600 text-sm rounded border border-red-100 text-center"></div>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
+                <input type="email" id="email" required class="w-full p-2 border border-slate-300 rounded-sm focus:ring-1 focus:ring-blue-600 focus:border-blue-600 outline-none" placeholder="admin@example.com">
+            </div>
+            
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                <input type="password" id="password" required class="w-full p-2 border border-slate-300 rounded-sm focus:ring-1 focus:ring-blue-600 focus:border-blue-600 outline-none" placeholder="••••••••">
+            </div>
+            
+            <button type="submit" id="loginBtn" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-medium py-2 px-4 rounded-sm transition-colors flex justify-center items-center">
+                Sign In Securely
+            </button>
+            
+            <div class="mt-4 text-center text-xs text-slate-400">
+                System v2.4.1 | Secure Connection
+            </div>
+        </form>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBoFjwbqO6YgEff7TaeDoYKpxNaBrCx-i0",
+            authDomain: "pawar-medical.firebaseapp.com",
+            projectId: "pawar-medical",
+            appId: "1:264220081673:web:0bf7a4587be022d4ae82d8"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // Session Handling: Redirect to panel if already logged in
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                window.location.href = "Admin_Panel.html";
+            }
+        });
+
+        const form = document.getElementById("loginForm");
+        const btn = document.getElementById("loginBtn");
+        const errorMsg = document.getElementById("errorMsg");
+
+        form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const email = document.getElementById("email").value;
+            const password = document.getElementById("password").value;
+
+            btn.disabled = true;
+            btn.innerText = "Signing in...";
+            errorMsg.classList.add("hidden");
+
+            signInWithEmailAndPassword(auth, email, password)
+                .then(() => {
+                    window.location.href = "Admin_Panel.html";
+                })
+                .catch((error) => {
+                    errorMsg.innerText = "Invalid email or password";
+                    errorMsg.classList.remove("hidden");
+                    btn.disabled = false;
+                    btn.innerText = "Sign In Securely";
+                });
+        });
+    </script>
+</body>
+</html>

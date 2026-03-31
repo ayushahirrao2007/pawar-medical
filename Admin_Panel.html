@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en" style="height: auto; min-height: 100%;">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PharmaAdmin - Medical Store Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            50: '#f8fafc',
+                            100: '#f1f5f9',
+                            200: '#e2e8f0',
+                            300: '#cbd5e1',
+                            400: '#94a3b8',
+                            500: '#64748b',
+                            600: '#475569',
+                            700: '#334155',
+                            800: '#1e293b',
+                            900: '#0f172a',
+                        },
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for dense data tables */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .dense-table th,
+        .dense-table td {
+            padding-top: 0.5rem;
+            padding-bottom: 0.5rem;
+        }
+
+        /* Hide number input arrows */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-100 text-slate-800 font-sans antialiased" style="height: auto; min-height: 100%;">
+
+    <!-- Firebase Authentication Guards handled in admin.js -->
+
+    <!-- Main Layout -->
+    <div class="flex flex-col md:flex-row min-h-screen">
+
+        <!-- Sidebar -->
+        <aside class="w-full md:w-64 bg-slate-900 text-slate-300 flex flex-col shrink-0">
+            <div class="h-14 flex items-center px-4 border-b border-slate-800 bg-slate-950">
+                <i class="fa-solid fa-prescription-bottle-medical text-primary-500 mr-2"></i>
+                <span class="font-bold text-white tracking-tight">PharmaAdmin</span>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto py-4">
+                <ul class="space-y-0.5">
+                    <li>
+                        <button onclick="showSection('dashboard')"
+                            class="nav-btn w-full text-left px-4 py-2.5 hover:bg-slate-800 hover:text-white flex items-center transition-colors border-l-4 border-primary-500 bg-slate-800 text-white"
+                            data-target="dashboard">
+                            <i class="fa-solid fa-chart-line w-6 text-center mr-2 text-sm"></i>
+                            <span class="text-sm font-medium">Dashboard</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="showSection('medicines')"
+                            class="nav-btn w-full text-left px-4 py-2.5 hover:bg-slate-800 hover:text-white flex items-center transition-colors border-l-4 border-transparent"
+                            data-target="medicines">
+                            <i class="fa-solid fa-pills w-6 text-center mr-2 text-sm"></i>
+                            <span class="text-sm font-medium">Medicines List</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="showSection('add-medicine')"
+                            class="nav-btn w-full text-left px-4 py-2.5 hover:bg-slate-800 hover:text-white flex items-center transition-colors border-l-4 border-transparent"
+                            data-target="add-medicine">
+                            <i class="fa-solid fa-plus-circle w-6 text-center mr-2 text-sm"></i>
+                            <span class="text-sm font-medium">Add Medicine</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="showSection('bulk-upload')"
+                            class="nav-btn w-full text-left px-4 py-2.5 hover:bg-slate-800 hover:text-white flex items-center transition-colors border-l-4 border-transparent"
+                            data-target="bulk-upload">
+                            <i class="fa-solid fa-file-excel w-6 text-center mr-2 text-sm"></i>
+                            <span class="text-sm font-medium">Bulk Upload</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="showSection('prices')"
+                            class="nav-btn w-full text-left px-4 py-2.5 hover:bg-slate-800 hover:text-white flex items-center transition-colors border-l-4 border-transparent"
+                            data-target="prices">
+                            <i class="fa-solid fa-tags w-6 text-center mr-2 text-sm"></i>
+                            <span class="text-sm font-medium">Price Management</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="showSection('inventory')"
+                            class="nav-btn w-full text-left px-4 py-2.5 hover:bg-slate-800 hover:text-white flex items-center transition-colors border-l-4 border-transparent"
+                            data-target="inventory">
+                            <i class="fa-solid fa-boxes-stacked w-6 text-center mr-2 text-sm"></i>
+                            <span class="text-sm font-medium">Inventory Control</span>
+                        </button>
+                    </li>
+                    <li class="pt-4 mt-4 border-t border-slate-800">
+                        <div class="px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">System
+                        </div>
+                    </li>
+                    <li>
+                        <button onclick="showSection('settings')"
+                            class="nav-btn w-full text-left px-4 py-2.5 hover:bg-slate-800 hover:text-white flex items-center transition-colors border-l-4 border-transparent"
+                            data-target="settings">
+                            <i class="fa-solid fa-cog w-6 text-center mr-2 text-sm"></i>
+                            <span class="text-sm font-medium">Settings</span>
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="p-4 border-t border-slate-800 bg-slate-950">
+                <div class="flex items-center">
+                    <div
+                        class="w-8 h-8 rounded bg-slate-700 flex items-center justify-center text-xs font-bold text-white mr-3">
+                        RM
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-white truncate">Rajesh Mehta</p>
+                        <p class="text-xs text-slate-500 truncate">Store Manager</p>
+                    </div>
+                    <button onclick="window.adminLogout()"
+                        class="text-slate-400 hover:text-white ml-2">
+                        <i class="fa-solid fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col min-w-0 bg-slate-100">
+
+            <!-- Top Header -->
+            <header
+                class="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-10">
+                <div class="flex items-center">
+                    <h2 id="page-title" class="text-lg font-semibold text-slate-800">Dashboard Overview</h2>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded border border-slate-200">
+                        <i class="fa-solid fa-clock mr-1"></i> Last Sync: 10:42 AM
+                    </div>
+                    <button class="text-slate-500 hover:text-slate-700 relative">
+                        <i class="fa-solid fa-bell"></i>
+                        <span class="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Content Container -->
+            <div class="flex-1 p-6 overflow-auto">
+
+                <!-- 1. DASHBOARD OVERVIEW -->
+                <div id="dashboard" class="content-section space-y-6">
+                    <!-- KPI Tiles -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white p-4 rounded border border-slate-200 shadow-sm">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-xs font-medium text-slate-500 uppercase">Total Medicines</p>
+                                    <h3 class="text-2xl font-bold text-slate-800 mt-1">2,458</h3>
+                                </div>
+                                <div class="p-2 bg-blue-50 text-blue-600 rounded">
+                                    <i class="fa-solid fa-database"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 text-xs text-slate-500">
+                                <span class="text-green-600 font-medium"><i class="fa-solid fa-arrow-up"></i> 12</span>
+                                new this week
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-4 rounded border border-slate-200 shadow-sm">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-xs font-medium text-slate-500 uppercase">Low Stock</p>
+                                    <h3 class="text-2xl font-bold text-orange-600 mt-1">42</h3>
+                                </div>
+                                <div class="p-2 bg-orange-50 text-orange-600 rounded">
+                                    <i class="fa-solid fa-exclamation-triangle"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 text-xs text-slate-500">
+                                Needs reordering
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-4 rounded border border-slate-200 shadow-sm">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-xs font-medium text-slate-500 uppercase">Out of Stock</p>
+                                    <h3 class="text-2xl font-bold text-red-600 mt-1">8</h3>
+                                </div>
+                                <div class="p-2 bg-red-50 text-red-600 rounded">
+                                    <i class="fa-solid fa-ban"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 text-xs text-slate-500">
+                                Critical alerts
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-4 rounded border border-slate-200 shadow-sm">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-xs font-medium text-slate-500 uppercase">Price Updates</p>
+                                    <h3 class="text-2xl font-bold text-slate-800 mt-1">15</h3>
+                                </div>
+                                <div class="p-2 bg-green-50 text-green-600 rounded">
+                                    <i class="fa-solid fa-tag"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 text-xs text-slate-500">
+                                Last update: Today, 9:00 AM
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Recent Activity Log (Removed) -->
+
+
+                        <!-- Quick Actions -->
+                        <div class="bg-white rounded border border-slate-200 shadow-sm">
+                            <div class="px-4 py-3 border-b border-slate-200 bg-slate-50">
+                                <h3 class="text-sm font-bold text-slate-700">Quick Actions</h3>
+                            </div>
+                            <div class="p-4 space-y-3">
+                                <button onclick="showSection('add-medicine')"
+                                    class="w-full flex items-center justify-between p-3 border border-slate-200 rounded hover:bg-slate-50 transition-colors text-left group">
+                                    <span class="text-sm font-medium text-slate-700 group-hover:text-primary-600">Add
+                                        New Medicine</span>
+                                    <i class="fa-solid fa-plus text-slate-400 group-hover:text-primary-600"></i>
+                                </button>
+                                <button onclick="showSection('bulk-upload')"
+                                    class="w-full flex items-center justify-between p-3 border border-slate-200 rounded hover:bg-slate-50 transition-colors text-left group">
+                                    <span class="text-sm font-medium text-slate-700 group-hover:text-primary-600">Bulk Upload Medicines</span>
+                                    <i class="fa-solid fa-file-excel text-slate-400 group-hover:text-primary-600"></i>
+                                </button>
+                                <button onclick="showSection('prices')"
+                                    class="w-full flex items-center justify-between p-3 border border-slate-200 rounded hover:bg-slate-50 transition-colors text-left group">
+                                    <span class="text-sm font-medium text-slate-700 group-hover:text-primary-600">Bulk
+                                        Price Update</span>
+                                    <i
+                                        class="fa-solid fa-file-invoice-dollar text-slate-400 group-hover:text-primary-600"></i>
+                                </button>
+                                <button onclick="showSection('inventory')"
+                                    class="w-full flex items-center justify-between p-3 border border-slate-200 rounded hover:bg-slate-50 transition-colors text-left group">
+                                    <span class="text-sm font-medium text-slate-700 group-hover:text-primary-600">Stock
+                                        Audit Mode</span>
+                                    <i
+                                        class="fa-solid fa-clipboard-check text-slate-400 group-hover:text-primary-600"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. MEDICINES LIST -->
+                <div id="medicines" class="content-section hidden space-y-4">
+                    <!-- Filters Bar -->
+                    <div
+                        class="bg-white p-4 rounded border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4">
+                        <div class="flex items-center space-x-2 w-full sm:w-auto">
+                            <div class="relative w-full sm:w-64">
+                                <i class="fa-solid fa-search absolute left-3 top-2.5 text-slate-400 text-sm"></i>
+                                <input type="text" placeholder="Search by name, generic, or ID..."
+                                    class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-sm text-sm focus:outline-none focus:border-primary-500">
+                            </div>
+                            <select
+                                class="border border-slate-300 rounded-sm py-2 px-3 text-sm bg-white focus:outline-none focus:border-primary-500">
+                                <option>All Categories</option>
+                                <option>Antibiotics</option>
+                                <option>Analgesics</option>
+                                <option>Vitamins</option>
+                            </select>
+                        </div>
+                        <div class="flex space-x-2 w-full sm:w-auto justify-end">
+                            <button
+                                class="px-3 py-2 border border-slate-300 rounded-sm text-sm text-slate-600 hover:bg-slate-50">
+                                <i class="fa-solid fa-filter mr-1"></i> Filter
+                            </button>
+                            <button onclick="showSection('add-medicine')"
+                                class="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-sm text-sm font-medium transition-colors">
+                                <i class="fa-solid fa-plus mr-1"></i> Add Medicine
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Data Table -->
+                    <div class="bg-white rounded border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left dense-table">
+                                <thead class="bg-slate-50 text-slate-500 font-medium border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3">ID</th>
+                                        <th class="px-4 py-3">Medicine Name</th>
+                                        <th class="px-4 py-3">Category</th>
+                                        <th class="px-4 py-3">Strength</th>
+                                        <th class="px-4 py-3 text-right">Price (₹)</th>
+                                        <th class="px-4 py-3 text-center">Stock</th>
+                                        <th class="px-4 py-3">Status</th>
+                                        <th class="px-4 py-3 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <!-- Dynamic Rows will be inserted here -->
+                                <tbody id="medicinesTableBody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                        <div
+                            class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex justify-between items-center text-xs text-slate-500">
+                            <span>Showing 1-5 of 2,458 items</span>
+                            <div class="flex space-x-1">
+                                <button
+                                    class="px-2 py-1 border border-slate-300 rounded bg-white hover:bg-slate-50 disabled:opacity-50"
+                                    disabled>Prev</button>
+                                <button
+                                    class="px-2 py-1 border border-slate-300 rounded bg-white hover:bg-slate-50">Next</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. ADD MEDICINE FORM -->
+                <div id="add-medicine" class="content-section hidden">
+                    <div class="max-w-4xl mx-auto bg-white rounded border border-slate-200 shadow-sm">
+                        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
+                            <h3 class="font-bold text-slate-800">Add New Medicine</h3>
+                            <button onclick="showSection('medicines')"
+                                class="text-sm text-slate-500 hover:text-slate-700">
+                                <i class="fa-solid fa-times mr-1"></i> Cancel
+                            </button>
+                        </div>
+
+                        <div class="p-6">
+                            <form id="addMedicineForm" class="space-y-6">
+                                <!-- Basic Info -->
+                                <div>
+                                    <h4
+                                        class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2">
+                                        Basic Information</h4>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="col-span-2 md:col-span-1">
+                                            <label class="block text-sm font-medium text-slate-700 mb-1">Medicine Name
+                                                <span class="text-red-500">*</span></label>
+                                            <input type="text" name="name"
+                                                class="w-full p-2 border border-slate-300 rounded-sm focus:ring-1 focus:ring-primary-600 focus:border-primary-600 outline-none text-sm"
+                                                placeholder="e.g. Paracetamol">
+                                        </div>
+                                        <div class="col-span-2 md:col-span-1">
+                                            <label
+                                                class="block text-sm font-medium text-slate-700 mb-1">Manufacturer</label>
+                                            <input type="text" name="manufacturer"
+                                                class="w-full p-2 border border-slate-300 rounded-sm focus:ring-1 focus:ring-primary-600 focus:border-primary-600 outline-none text-sm"
+                                                placeholder="e.g. Pharma Co.">
+                                        </div>
+                                        <div class="col-span-2 md:col-span-1">
+                                            <label class="block text-sm font-medium text-slate-700 mb-2">Medicine Type
+                                                <span class="text-red-500">*</span></label>
+                                            <div class="grid grid-cols-2 gap-2">
+                                                <label class="flex items-center space-x-2 cursor-pointer">
+                                                    <input type="radio" name="type" value="Tablet"
+                                                        class="w-4 h-4 text-primary-600 focus:ring-primary-500 border-gray-300"
+                                                        required>
+                                                    <span class="text-sm text-slate-700">Tablet</span>
+                                                </label>
+                                                <label class="flex items-center space-x-2 cursor-pointer">
+                                                    <input type="radio" name="type" value="Syrup"
+                                                        class="w-4 h-4 text-primary-600 focus:ring-primary-500 border-gray-300">
+                                                    <span class="text-sm text-slate-700">Syrup</span>
+                                                </label>
+                                                <label class="flex items-center space-x-2 cursor-pointer">
+                                                    <input type="radio" name="type" value="Injection"
+                                                        class="w-4 h-4 text-primary-600 focus:ring-primary-500 border-gray-300">
+                                                    <span class="text-sm text-slate-700">Injection</span>
+                                                </label>
+                                                <label class="flex items-center space-x-2 cursor-pointer">
+                                                    <input type="radio" name="type" value="Ointment"
+                                                        class="w-4 h-4 text-primary-600 focus:ring-primary-500 border-gray-300">
+                                                    <span class="text-sm text-slate-700">Ointment</span>
+                                                </label>
+                                                <label class="flex items-center space-x-2 cursor-pointer">
+                                                    <input type="radio" name="type" value="Vitamin"
+                                                        class="w-4 h-4 text-primary-600 focus:ring-primary-500 border-gray-300">
+                                                    <span class="text-sm text-slate-700">Vitamin</span>
+                                                </label>
+                                                <label class="flex items-center space-x-2 cursor-pointer">
+                                                    <input type="radio" name="type" value="Supplement"
+                                                        class="w-4 h-4 text-primary-600 focus:ring-primary-500 border-gray-300">
+                                                    <span class="text-sm text-slate-700">Supplement</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-span-2 md:col-span-1">
+                                            <label class="block text-sm font-medium text-slate-700 mb-1">Power
+                                                (mg)</label>
+                                            <input type="number" name="powerMg"
+                                                class="w-full p-2 border border-slate-300 rounded-sm focus:ring-1 focus:ring-primary-600 focus:border-primary-600 outline-none text-sm"
+                                                placeholder="e.g. 500">
+                                        </div>
+                                        <div class="col-span-2">
+                                            <label class="block text-sm font-medium text-slate-700 mb-1">Image
+                                                URL</label>
+                                            <input type="text" name="imageUrl"
+                                                class="w-full p-2 border border-slate-300 rounded-sm focus:ring-1 focus:ring-primary-600 focus:border-primary-600 outline-none text-sm"
+                                                placeholder="https://example.com/image.jpg">
+                                        </div>
+                                        <div class="col-span-2 flex items-center">
+                                            <input type="checkbox" name="isActive" id="isActive"
+                                                class="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500">
+                                            <label for="isActive"
+                                                class="ml-2 block text-sm font-medium text-slate-700">Active /
+                                                Visible</label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Pricing & Stock -->
+                                <div>
+                                    <h4
+                                        class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2">
+                                        Pricing & Inventory</h4>
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        <div>
+                                            <label class="block text-sm font-medium text-slate-700 mb-1">Price (INR)
+                                                <span class="text-red-500">*</span></label>
+                                            <input type="number" name="price" step="0.01"
+                                                class="w-full p-2 border border-slate-300 rounded-sm focus:ring-1 focus:ring-primary-600 focus:border-primary-600 outline-none text-sm font-mono"
+                                                placeholder="0.00">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-slate-700 mb-1">Medicines per
+                                                Strip</label>
+                                            <input type="number" name="perStrip"
+                                                class="w-full p-2 border border-slate-300 rounded-sm focus:ring-1 focus:ring-primary-600 focus:border-primary-600 outline-none text-sm font-mono"
+                                                placeholder="10">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-slate-700 mb-1">Stock
+                                                Quantity</label>
+                                            <input type="number" name="stock" min="0"
+                                                class="w-full p-2 border border-slate-300 rounded-sm focus:ring-1 focus:ring-primary-600 focus:border-primary-600 outline-none text-sm font-mono"
+                                                placeholder="Stock Quantity">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Details -->
+                                <div>
+                                    <h4
+                                        class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2">
+                                        Medical Details</h4>
+                                    <div class="grid grid-cols-1 gap-4">
+                                        <div>
+                                            <label
+                                                class="block text-sm font-medium text-slate-700 mb-1">Description</label>
+                                            <textarea name="description" rows="3"
+                                                class="w-full p-2 border border-slate-300 rounded-sm focus:ring-1 focus:ring-primary-600 focus:border-primary-600 outline-none text-sm"></textarea>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-slate-700 mb-1">Uses</label>
+                                            <textarea name="uses" rows="3"
+                                                class="w-full p-2 border border-slate-300 rounded-sm focus:ring-1 focus:ring-primary-600 focus:border-primary-600 outline-none text-sm"></textarea>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-slate-700 mb-1">Dosage</label>
+                                            <textarea name="dosage" rows="2"
+                                                class="w-full p-2 border border-slate-300 rounded-sm focus:ring-1 focus:ring-primary-600 focus:border-primary-600 outline-none text-sm"></textarea>
+                                        </div>
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="block text-sm font-medium text-slate-700 mb-1">Side
+                                                    Effects</label>
+                                                <textarea name="sideEffects" rows="2"
+                                                    class="w-full p-2 border border-slate-300 rounded-sm focus:ring-1 focus:ring-primary-600 focus:border-primary-600 outline-none text-sm"></textarea>
+                                            </div>
+                                            <div>
+                                                <label
+                                                    class="block text-sm font-medium text-slate-700 mb-1">Precautions</label>
+                                                <textarea name="precautions" rows="2"
+                                                    class="w-full p-2 border border-slate-300 rounded-sm focus:ring-1 focus:ring-primary-600 focus:border-primary-600 outline-none text-sm"></textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Alternatives -->
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">Alternatives (comma
+                                        separated)</label>
+                                    <input type="text" name="alternatives"
+                                        class="w-full p-2 border border-slate-300 rounded-sm focus:ring-1 focus:ring-primary-600 focus:border-primary-600 outline-none text-sm"
+                                        placeholder="e.g. Crocin, Metacin">
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Action Bar -->
+                        <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end space-x-3">
+                            <button onclick="showSection('medicines')"
+                                class="px-4 py-2 border border-slate-300 bg-white text-slate-700 rounded-sm text-sm font-medium hover:bg-slate-50">Cancel</button>
+                            <button type="submit" form="addMedicineForm"
+                                class="px-4 py-2 bg-primary-600 text-white rounded-sm text-sm font-medium hover:bg-primary-700 shadow-sm">Save
+                                Medicine</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3.5 BULK UPLOAD FORM -->
+                <div id="bulk-upload" class="content-section hidden">
+                    <div class="max-w-6xl mx-auto space-y-4">
+                        <div class="bg-white rounded border border-slate-200 shadow-sm p-6">
+                            <h3 class="font-bold text-slate-800 mb-4 border-b border-slate-100 pb-2">Bulk Upload Medicines</h3>
+                            
+                            <div class="flex items-center space-x-4 mb-4">
+                                <input type="file" id="bulkExcelFile" accept=".xlsx" class="block w-full text-sm text-slate-500
+                                    file:mr-4 file:py-2 file:px-4
+                                    file:rounded file:border-0
+                                    file:text-sm file:font-semibold
+                                    file:bg-primary-50 file:text-primary-700
+                                    hover:file:bg-primary-100 border border-slate-300 rounded-sm">
+                                
+                                <button id="btnValidateExcel" class="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-sm text-sm font-medium transition-colors whitespace-nowrap">
+                                    <i class="fa-solid fa-check-circle mr-1"></i> Validate File
+                                </button>
+                            </div>
+                            
+                            <div class="bg-slate-50 p-4 rounded text-sm text-slate-600 mb-4 border border-slate-200">
+                                <strong>Required Format:</strong> .xlsx only. <br>
+                                <strong>Strict allowed columns (Case Sensitive):</strong> alternatives, description, dosage, imageUrl, isActive, manufacturer, name, perStrip, powerMg, precautions, price, sideEffects, stock, type, uses.<br>
+                                <em>Any extra or missing required columns (name, price, type) will reject the file or make the row invalid. Duplicate medicine names will be skipped.</em>
+                            </div>
+                        </div>
+
+                        <!-- Preview Area -->
+                        <div id="bulkPreviewContainer" class="bg-white rounded border border-slate-200 shadow-sm hidden overflow-hidden">
+                            <div class="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
+                                <div>
+                                    <h3 class="font-bold text-slate-700">Validation Preview</h3>
+                                    <p class="text-xs text-slate-500 mt-1" id="bulkStatsCount">Total: 0 | Valid: 0 | Invalid: 0</p>
+                                </div>
+                                <button id="btnUploadValid" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-sm text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                                    <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Upload Valid Rows
+                                </button>
+                            </div>
+                            
+                            <div class="overflow-x-auto max-h-96">
+                                <table class="w-full text-sm text-left dense-table">
+                                    <thead class="bg-slate-50 text-slate-500 font-medium border-b border-slate-200 sticky top-0 z-10">
+                                        <tr>
+                                            <th class="px-4 py-3">Status</th>
+                                            <th class="px-4 py-3">Name</th>
+                                            <th class="px-4 py-3">Type</th>
+                                            <th class="px-4 py-3">Price</th>
+                                            <th class="px-4 py-3">Details / Errors</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="bulkPreviewBody" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. PRICE MANAGEMENT -->
+                <div id="prices" class="content-section hidden space-y-4">
+                    <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-sm">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <i class="fa-solid fa-exclamation-circle text-yellow-400"></i>
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm text-yellow-700">
+                                    <span class="font-bold">Warning:</span> Prices updated here will reflect immediately
+                                    on the POS system. Please verify batch numbers before saving.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded border border-slate-200 shadow-sm">
+                        <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+                            <h3 class="font-bold text-slate-700">Bulk Price Editor</h3>
+                            <button id="saveAllPricesBtn"
+                                class="px-4 py-2 bg-primary-600 text-white rounded-sm text-sm font-medium hover:bg-primary-700 shadow-sm">
+                                <i class="fa-solid fa-save mr-1"></i> Save All Changes
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left dense-table">
+                                <thead class="bg-slate-50 text-slate-500 font-medium border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3 w-1/3">Medicine Name</th>
+                                        <th class="px-4 py-3">Batch No.</th>
+                                        <th class="px-4 py-3">Current MRP (₹)</th>
+                                        <th class="px-4 py-3">New MRP (₹)</th>
+                                        <th class="px-4 py-3">Diff %</th>
+                                    </tr>
+                                </thead>
+                                <!-- Dynamic Rows will be inserted here -->
+                                <tbody id="pricesTableBody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. INVENTORY CONTROL -->
+                <div id="inventory" class="content-section hidden space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div class="bg-white p-4 rounded border border-slate-200 shadow-sm border-l-4 border-l-red-500">
+                            <h3 class="text-slate-500 text-xs font-bold uppercase">Critical Stock</h3>
+                            <p class="text-2xl font-bold text-slate-800">8 Items</p>
+                            <p class="text-xs text-slate-400">Below 5 units</p>
+                        </div>
+                        <div
+                            class="bg-white p-4 rounded border border-slate-200 shadow-sm border-l-4 border-l-orange-500">
+                            <h3 class="text-slate-500 text-xs font-bold uppercase">Low Stock</h3>
+                            <p class="text-2xl font-bold text-slate-800">42 Items</p>
+                            <p class="text-xs text-slate-400">Below 20 units</p>
+                        </div>
+                        <div
+                            class="bg-white p-4 rounded border border-slate-200 shadow-sm border-l-4 border-l-green-500">
+                            <h3 class="text-slate-500 text-xs font-bold uppercase">Healthy Stock</h3>
+                            <p class="text-2xl font-bold text-slate-800">2,408 Items</p>
+                            <p class="text-xs text-slate-400">Sufficient supply</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded border border-slate-200 shadow-sm">
+                        <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+                            <h3 class="font-bold text-slate-700">Stock Adjustment</h3>
+                            <div class="flex space-x-2">
+                                <button
+                                    class="px-3 py-1.5 border border-slate-300 bg-white text-slate-600 rounded-sm text-xs font-medium hover:bg-slate-50">Export
+                                    Report</button>
+                            </div>
+                        </div>
+                        <table class="w-full text-sm text-left dense-table">
+                            <thead class="bg-slate-50 text-slate-500 font-medium border-b border-slate-200">
+                                <tr>
+                                    <th class="px-4 py-3">Medicine</th>
+                                    <th class="px-4 py-3">Category</th>
+                                    <th class="px-4 py-3 text-center">Current Stock</th>
+                                    <th class="px-4 py-3 text-center">Min Level</th>
+                                    <th class="px-4 py-3 text-center">Status</th>
+                                    <th class="px-4 py-3 text-right">Quick Add</th>
+                                </tr>
+                            </thead>
+                            <!-- Dynamic Rows will be inserted here -->
+                            <tbody id="inventoryTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 6. SETTINGS -->
+                <div id="settings" class="content-section hidden max-w-2xl">
+                    <div class="bg-white rounded border border-slate-200 shadow-sm">
+                        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50">
+                            <h3 class="font-bold text-slate-800">Store Configuration</h3>
+                        </div>
+                        <div class="p-6 space-y-6">
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-700 mb-4">Store Details</h4>
+                                <div class="grid grid-cols-1 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-700 mb-1">Store Name</label>
+                                        <input type="text" class="w-full p-2 border border-slate-300 rounded-sm text-sm"
+                                            value="City Medicals & General Store">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-700 mb-1">License Number (DL
+                                            No.)</label>
+                                        <input type="text" class="w-full p-2 border border-slate-300 rounded-sm text-sm"
+                                            value="MH-MZ2-102938">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-700 mb-1">Contact
+                                            Phone</label>
+                                        <input type="text" class="w-full p-2 border border-slate-300 rounded-sm text-sm"
+                                            value="+91 98765 43210">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="border-t border-slate-100 pt-6">
+                                <h4 class="text-sm font-bold text-slate-700 mb-4">System Preferences</h4>
+                                <div class="space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <p class="text-sm font-medium text-slate-800">Show Prices on Public Search
+                                            </p>
+                                            <p class="text-xs text-slate-500">Allow customers to see MRP on website</p>
+                                        </div>
+                                        <label class="relative inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" class="sr-only peer" checked>
+                                            <div
+                                                class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600">
+                                            </div>
+                                        </label>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <p class="text-sm font-medium text-slate-800">Low Stock Alerts</p>
+                                            <p class="text-xs text-slate-500">Email notification when stock is critical
+                                            </p>
+                                        </div>
+                                        <label class="relative inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" class="sr-only peer" checked>
+                                            <div
+                                                class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600">
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="border-t border-slate-100 pt-6 flex justify-end">
+                                <button
+                                    class="px-4 py-2 bg-slate-800 text-white rounded-sm text-sm font-medium hover:bg-slate-900">Save
+                                    Settings</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script type="module" src="admin.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en" style="height:auto;min-height:100%">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medicines - MediCare Plus</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/css/fontawesome/all.min.css">
+</head>
+
+<body class="bg-gray-50">
+
+  <div id="site-header"></div>
+  <script>
+    fetch("header.html")
+      .then(response => response.text())
+      .then(data => {
+        document.getElementById("site-header").innerHTML = data;
+      });
+  </script>
+
+  <div class="max-w-7xl mx-auto px-4 py-8">
+    <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+      <h2 class="text-3xl font-bold">All Medicines</h2>
+
+      <!-- Search Bar -->
+      <div class="relative w-full md:w-96">
+        <input type="text" id="medicineSearchInput" placeholder="Search medicines..."
+          class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition-colors shadow-sm">
+        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+        <button id="clearSearchBtn" class="hidden absolute right-3 top-3 text-gray-400 hover:text-gray-600">
+          <i class="fas fa-times-circle"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="medicine-cards-container" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    </div>
+
+    <div id="loadMoreContainer" class="mt-8 text-center hidden">
+      <button id="loadMoreBtn"
+        class="bg-green-600 text-white px-8 py-3 rounded-xl hover:bg-green-700 transition font-bold shadow-md">
+        Load More
+      </button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      getDocs,
+      query,
+      where,
+      orderBy,
+      limit,
+      startAfter
+    } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBoFjwbqO6YgEff7TaeDoYKpxNaBrCx-i0",
+      authDomain: "pawar-medical.firebaseapp.com",
+      projectId: "pawar-medical",
+      appId: "1:264220081673:web:0bf7a4587be022d4ae82d8"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const container = document.getElementById("medicine-cards-container");
+    const pageTitle = document.querySelector("h2");
+    const searchInput = document.getElementById("medicineSearchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+
+    let allMedicines = [];      // Raw data from DB
+    let categoryMedicines = []; // Filtered by Category URL param
+    let displayedMedicines = [];// Filtered by Search Input
+
+    let lastVisibleDoc = null;
+    const loadMoreBtn = document.getElementById("loadMoreBtn");
+    const loadMoreContainer = document.getElementById("loadMoreContainer");
+
+    async function loadMedicines(isLoadMore = false) {
+      try {
+        if (isLoadMore) {
+          loadMoreBtn.innerText = "Loading...";
+          loadMoreBtn.disabled = true;
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const categoryParam = urlParams.get('category');
+
+        // 1. Fetch medicines with pagination
+        const medicinesRef = collection(db, "medicines");
+        let q;
+
+        if (isLoadMore && lastVisibleDoc) {
+          q = query(medicinesRef, orderBy("name"), startAfter(lastVisibleDoc), limit(20));
+        } else {
+          q = query(medicinesRef, orderBy("name"), limit(20));
+          if (!isLoadMore) allMedicines = [];
+        }
+
+        const snapshot = await getDocs(q);
+
+        if (!snapshot.empty) {
+          lastVisibleDoc = snapshot.docs[snapshot.docs.length - 1];
+
+          snapshot.forEach(doc => {
+            if (!allMedicines.some(m => m.id === doc.id)) {
+              allMedicines.push({ id: doc.id, ...doc.data() });
+            }
+          });
+
+          loadMoreContainer.classList.remove('hidden');
+          if (snapshot.docs.length < 20) {
+            loadMoreBtn.style.display = 'none';
+          } else {
+            loadMoreBtn.style.display = 'inline-block';
+            loadMoreBtn.innerText = "Load More";
+            loadMoreBtn.disabled = false;
+          }
+        } else {
+          if (isLoadMore) {
+            loadMoreBtn.style.display = 'none';
+          } else {
+            loadMoreContainer.classList.add('hidden');
+          }
+        }
+
+        // 2. Initial Category Filter
+        if (categoryParam) {
+          const rawCategory = categoryParam.trim();
+          const displayTitle = rawCategory.charAt(0).toUpperCase() + rawCategory.slice(1);
+          pageTitle.innerText = displayTitle;
+
+          const lowerCat = rawCategory.toLowerCase();
+          const singularCat = lowerCat.endsWith('s') ? lowerCat.slice(0, -1) : lowerCat;
+          const searchVariations = [lowerCat, singularCat];
+
+          categoryMedicines = allMedicines.filter(m => {
+            const dbTypeRaw = m.type ? String(m.type) : "";
+            const dbType = dbTypeRaw.toLowerCase().trim();
+            if (!dbType) return false;
+
+            return searchVariations.some(term =>
+              dbType.includes(term) || term.includes(dbType)
+            );
+          });
+        } else {
+          pageTitle.innerText = "All Medicines";
+          categoryMedicines = [...allMedicines]; // Clone array
+        }
+
+        // 3. Render Initial State
+        const searchParam = urlParams.get('search');
+        if (searchParam && !isLoadMore && !searchInput.value) {
+          searchInput.value = decodeURIComponent(searchParam);
+        }
+
+        applySearchFilter();
+
+      } catch (error) {
+        console.error("Error loading medicines:", error);
+        container.innerHTML = `<div class="col-span-full text-center text-red-500 py-8">Failed to load: ${error.message}</div>`;
+      }
+    }
+
+    // --- Search Logic ---
+    let searchTimeout = null;
+    let searchCache = {};
+    let isSearchMode = false;
+
+    async function applySearchFilter() {
+      const searchTerm = searchInput.value.trim();
+
+      // Toggle Clear Button
+      if (searchTerm) {
+        clearSearchBtn.classList.remove('hidden');
+      } else {
+        clearSearchBtn.classList.add('hidden');
+      }
+
+      // 5. Prevent empty queries or too short (<2 chars)
+      if (searchTerm.length > 0 && searchTerm.length < 2) {
+        return;
+      }
+
+      if (!searchTerm) {
+        if (searchTimeout) clearTimeout(searchTimeout);
+        isSearchMode = false;
+        displayedMedicines = categoryMedicines;
+        renderMedicines(displayedMedicines);
+
+        loadMoreContainer.classList.remove('hidden');
+        if (allMedicines.length < 20 && allMedicines.length > 0) {
+          loadMoreBtn.style.display = 'none';
+        } else if (allMedicines.length > 0) {
+          loadMoreBtn.style.display = 'inline-block';
+        }
+        return;
+      }
+
+      isSearchMode = true;
+      loadMoreContainer.classList.add('hidden');
+
+      // 4. Add debounce for search (400ms)
+      if (searchTimeout) {
+        clearTimeout(searchTimeout);
+      }
+
+      searchTimeout = setTimeout(async () => {
+        const cacheKey = searchTerm.toLowerCase();
+
+        // 6. Cache results temporarily
+        if (searchCache[cacheKey]) {
+          displayedMedicines = searchCache[cacheKey];
+          renderMedicines(displayedMedicines);
+          return;
+        }
+
+        try {
+          container.innerHTML = `<div class="col-span-full text-center py-8"><i class="fas fa-spinner fa-spin text-green-600 text-3xl"></i></div>`;
+
+          // Capitalize first letter for typical DB matching, though fulltext search requires extensions.
+          const capitalizedTerm = searchTerm.charAt(0).toUpperCase() + searchTerm.slice(1).toLowerCase();
+
+          // 1. & 2. Limit queries and prevent full collections
+          const medicinesRef = collection(db, "medicines");
+          const q = query(medicinesRef, where("name", ">=", capitalizedTerm), where("name", "<=", capitalizedTerm + "\uf8ff"), limit(20));
+
+          const snapshot = await getDocs(q);
+          const results = [];
+          snapshot.forEach(doc => {
+            results.push({ id: doc.id, ...doc.data() });
+          });
+
+          // Cache the result
+          searchCache[cacheKey] = results;
+          displayedMedicines = results;
+
+          renderMedicines(displayedMedicines);
+        } catch (error) {
+          console.error("Search query failed:", error);
+          // 7. Handle errors safely (stop further requests by caching as empty or showing error)
+          searchCache[cacheKey] = [];
+          container.innerHTML = `<div class="col-span-full text-center text-red-500 py-8">Search failed due to server error. Please try again later.</div>`;
+        }
+      }, 400);
+    }
+
+    // Search Event Listeners
+    searchInput.addEventListener('input', applySearchFilter);
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      searchInput.focus();
+      applySearchFilter();
+    });
+
+
+    // --- Render Function ---
+
+    function renderMedicines(medicines) {
+      if (medicines.length === 0) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const categoryText = urlParams.get('category') ? ` in "${urlParams.get('category')}"` : '';
+        const searchText = searchInput.value ? ` matching "${searchInput.value}"` : '';
+
+        container.innerHTML = `
+            <div class="col-span-full text-center py-12">
+                <div class="inline-block p-4 rounded-full bg-gray-100 mb-4">
+                    <i class="fas fa-box-open text-gray-400 text-3xl"></i>
+                </div>
+                <p class="text-gray-500 text-lg">No medicines found${categoryText}${searchText}.</p>
+                ${searchText ? '<button id="resetSearchLink" class="text-green-600 font-medium hover:underline mt-2">Clear search</button>' : ''}
+            </div>
+            `;
+
+        const resetLink = document.getElementById('resetSearchLink');
+        if (resetLink) {
+          resetLink.addEventListener('click', () => {
+            searchInput.value = '';
+            applySearchFilter();
+          });
+        }
+        return;
+      }
+
+      let html = "";
+      medicines.forEach(m => {
+        html += `
+            <div class="bg-white rounded-2xl shadow-md hover:shadow-xl transition overflow-hidden border border-gray-100 flex flex-col h-full">
+            <div class="p-6 flex-grow">
+                <div class="flex items-start justify-between mb-3">
+                <div>
+                    <h3 class="text-lg sm:text-xl font-bold text-gray-900 mb-1 leading-tight">${m.name}</h3>
+                    <p class="text-gray-500 text-sm font-medium">${m.manufacturer || 'Generic'}</p>
+                </div>
+                <span class="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide">
+                    ${m.type || 'Other'}
+                </span>
+                </div>
+
+                <div class="flex items-center space-x-2 text-sm text-gray-500 mb-4">
+                    <i class="fas fa-pills text-gray-400"></i>
+                    <span>${m.powerMg || 0}mg</span>
+                </div>
+
+                <div class="bg-green-50 rounded-xl p-4 mb-2">
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">MRP</p>
+                <div class="flex items-baseline gap-1">
+                    <span class="text-2xl font-bold text-green-700">₹${m.price}</span>
+                    <span class="text-xs text-gray-500">/ strip</span>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">
+                    Contains ${m.perStrip || 1} ${(m.type || 'unit').toLowerCase()}
+                </p>
+                </div>
+            </div>
+
+            <div class="px-6 pb-6 pt-0 mt-auto">
+                <a href="medicine.html?id=${m.id}" 
+                class="block w-full bg-green-600 text-white py-3 rounded-xl hover:bg-green-700 transition font-bold text-center shadow-sm hover:shadow-md">
+                View Details
+                </a>
+            </div>
+            </div>
+            `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    if (loadMoreBtn) {
+      loadMoreBtn.addEventListener('click', () => {
+        loadMedicines(true);
+      });
+    }
+
+    loadMedicines();
+  </script>
+
+</body>
+
+</html>
